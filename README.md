@@ -1,19 +1,50 @@
 # Anton 3.0
 
 ## Overview
+Anton composes music with Answer Set Programming, and finds the broken rules in a piece. It is based on Anton 2.0.
+
+The desktop app is in `app/`. It uses Tauri: Rust runs the solver and reads the results, and React draws the screens.
 
 ## Installation
 
 ### Prerequisites
-- Python 3.10.14 or higher
-- clingo 5.7.1 or higher [Clingo website](https://potassco.org/)
-- clasp 3.3.10
-- csound 6.18
-- lilypond 2.24.4
+| Program | Version | For |
+|---|---|---|
+| gringo and clasp ([clingo](https://potassco.org/)) | gringo 5.7.1, clasp 3.3.10 | The app |
+| LilyPond | 2.24.4 | PDF export |
+| Csound | 6.18 | WAV export |
+| [Rust](https://rustup.rs) and Node.js 22 or higher | | To build the app |
 
-### Running
-1. run main_screen.py after downloading all prerequisites
-2. set up saving paths using the option function
+The app finds these programs on your PATH and in the usual Homebrew and Conda folders. If it does not find one, select its location in Settings.
+
+### Running the app
+```bash
+cd app
+npm install
+npm run tauri dev
+```
+
+To make an app that you can install, use `npm run tauri build`. The result is in `app/src-tauri/target/release/bundle`.
+
+### Tests of the app
+```bash
+cd app/src-tauri
+cargo test
+```
+The tests run the real solver, LilyPond and Csound. They take approximately 2 minutes.
+
+### Where things are
+| Path | Contents |
+|---|---|
+| `app/src` | The screens, the score and the playback |
+| `app/src-tauri/src/piece.rs` | The piece, and how to read and write its files |
+| `app/src-tauri/src/program.rs`, `solver.rs` | Make the answer set program and run `gringo` and `clasp` |
+| `app/src-tauri/src/rules.rs` | The explanation of each broken rule |
+| `app/src-tauri/src/export.rs` | PDF and WAV export |
+| `rules` | The rules of Anton. The app contains a copy, so build the app again after a change |
+
+### Old app
+The old PyQt app (`main_screen.py`) is still in this folder. It needs Python 3.10 and PyQt5.
 
 ### Running from the terminal
 `gringo`, `clasp`, `csound` and `lilypond` must be on your PATH.
