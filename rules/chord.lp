@@ -83,8 +83,8 @@ triadPartPlayed(PC,TR,TP) :- triad(TR), possibleChord(PC), triad(TR), triadPosit
 %% If all of the part are playing a given triad and
 %% every part of that triad is being played, then we have that chord
 chord(PC,TR) :- triad(TR), possibleChord(PC), 
-                inTriad(PC,PP,TR), part(PP),
-                triadPartPlayed(PC,TR,TPP), triadPosition(TPP). %changed
+                inTriad(PC,PP,TR) : part(PP) ;
+                triadPartPlayed(PC,TR,TPP) : triadPosition(TPP).
 
 
 %% Any chord has three positions

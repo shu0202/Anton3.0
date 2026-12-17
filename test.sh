@@ -9,11 +9,11 @@
 
 # Set up the solver and parser strings
 if [ "$SOLVER" = "" ]; then
-    SOLVER="/Users/yeungivan/anaconda3/envs/Dissertation/bin/clasp"
+    SOLVER="clasp"
 fi
 
 if [ "$GROUNDER" = "" ]; then
-    GROUNDER="/Users/yeungivan/anaconda3/envs/Dissertation/bin/gringo"
+    GROUNDER="gringo"
 fi
 
 
@@ -21,7 +21,7 @@ test () {
     example=$1
     task=$2
 
-    echo -en "$example\t"
+    printf "%s\t" "$example"
     generated=`./programBuilder.pl --task=$task --piece=$example | $GROUNDER | $SOLVER $N | ./countAnswerSets.pl`
 
 

@@ -278,10 +278,12 @@ error(1,1,err_mdnmts) :- fareyTree(F), measureLeafLevel(F,MLL), node(F,MLL,ND),
 
 %% Generic two layer time signature
 meterDepth(F,2) :- fareyTree(F), meterDepthConfig(F,"2-layer").
-#count { 1:chosenTimeSignature("4/4");
-    1:chosenTimeSignature("3/4") } = 1 :- wildcardTimeSignature("2-layer").
+%% wildcardTimeSignature is only given by programBuilder.pl when the user
+%% asks for a "2-layer" or "3-layer" time signature
+#defined wildcardTimeSignature/1.
+1 { chosenTimeSignature("4/4") ;
+    chosenTimeSignature("3/4") } 1 :- wildcardTimeSignature("2-layer").
 treeTimeSignature(F,TS) :- fareyTree(F), chosenTimeSignature(TS).
-wildcardTimeSignature("2-layer").
 
 %% 4/4 ((X X) (X X)) 
 timeSignature("4/4").
@@ -305,12 +307,10 @@ error(1,1,err_mdnmts) :- fareyTree(F), measureLeafLevel(F,MLL), node(F,MLL+1,ND)
  
 %% Generic three layer time signature
 meterDepth(F,3) :- fareyTree(F), meterDepthConfig(F,"3-layer").
-#count { 1:chosenTimeSignature("3/8");
-    1:chosenTimeSignature("6/8");
-    1:chosenTimeSignature("9/8");
-    1:chosenTimeSignature("12/8") } = 1 :- wildcardTimeSignature("3-layer").
-treeTimeSignature(F,TS) :- fareyTree(F), chosenTimeSignature(TS).
-wildcardTimeSignature("3-layer").
+1 { chosenTimeSignature("3/8") ;
+    chosenTimeSignature("6/8") ;
+    chosenTimeSignature("9/8") ;
+    chosenTimeSignature("12/8") } 1 :- wildcardTimeSignature("3-layer").
 
 
 %% 3/8 (((X X X)))
@@ -349,8 +349,8 @@ error(1,1,err_mdnmts) :- fareyTree(F), measureLeafLevel(F,MLL), node(F,MLL+2,ND)
 
 %% 12/8 (((X X X) (X X X)) ((X X X) (X X X)))
 timeSignature("12/8").
-%meterDepth(F,12) :- treeTimeSignature(F,"12/8").
-meterDepth(F,12) :- fareyTree(F), meterDepthConfig(F,"12/8").
+%% Three layers, like the other x/8 signatures (a depth of 12 is too large to ground)
+meterDepth(F,3) :- fareyTree(F), meterDepthConfig(F,"12/8").
 error(1,1,err_mdnmts) :- fareyTree(F), measureLeafLevel(F,MLL), node(F,MLL,ND),
                          treeTimeSignature(F,"12/8"), expand(F,MLL,ND,E), E != 2. 
 error(1,1,err_mdnmts) :- fareyTree(F), measureLeafLevel(F,MLL), node(F,MLL+1,ND),
@@ -463,7 +463,7 @@ error(1,1,err_demt2) :- fareyTree(F), durationLevel(F,FL), not durationLeafLevel
 #const err_sscid="Sudden significant change in duration".
 reason(err_sscid).
 error(P,T,err_sscid) :- part(P), timeStepDuration(P,T,DS1), timeStepDuration(P,T+1,DS2),
-                        abs(DS1 - DS2) > 1. %changed
+                        |DS1 - DS2| > 1. %changed
 
 %% Just for fun, a few rules linking note duration and melodic effects
 
@@ -848,20 +848,13 @@ possibleChord(PC) :- fareyTree(F), present(F,BLL,PC), meterLeafLevel(F,BLL), hac
 possibleChordDomain(PC) :- fareyTree(F), node(F,BLL,PC), meterLeafLevel(F,BLL), hackChords(1). %changed
 
 
-%nextPossibleChord(PC1,PC2) :- possibleChord(PC1), possibleChord(PC2), PC1 < PC2,
-%			      not possibleChord(PC3), possibleChordDomain(PC3)
-%			      	  		    , PC1 < PC3, PC3 < PC2. %changed
-intermediate_2(PC1, PC2, PC3) :- possibleChord(PC1), possibleChord(PC2), possibleChordDomain(PC3), PC1 < PC3, PC3 < PC2. %new
-nextPossibleChord(PC1, PC2) :- possibleChord(PC1), possibleChord(PC2), possibleChordDomain(PC3), PC1 < PC2,
-    not possibleChord(PC3), not intermediate_2(PC1, PC2, PC3). %new
+nextPossibleChord(PC1,PC2) :- possibleChord(PC1), possibleChord(PC2), PC1 < PC2,
+			      not possibleChord(PC3) : possibleChordDomain(PC3),
+			      	  		       PC1 < PC3, PC3 < PC2.
 
-			      	                     
-%lastPossibleChord(PC1) :- possibleChord(PC1),
-%		          not possibleChord(PC2), possibleChordDomain(PC2)
-%			      			, PC1 < PC2. %changed
-intermediate_3(PC1, PC2) :- possibleChord(PC1), possibleChordDomain(PC2), PC1 < PC2. %new
-lastPossibleChord(PC1) :- possibleChord(PC1), possibleChordDomain(PC2),
-    not possibleChord(PC2), not intermediate_3(PC1, PC2). %new
+lastPossibleChord(PC1) :- possibleChord(PC1),
+		          not possibleChord(PC2) : possibleChordDomain(PC2),
+			      			   PC1 < PC2.
 
 
 %% The first note of each beat is in the possible chord

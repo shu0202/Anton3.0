@@ -4,14 +4,15 @@
 sr = 44100
 kr = 441
 nchnls = 1
-instr 1
+; One instrument for each part, up to a quartet
+instr 1, 2, 3, 4
 ;;ip = cpspch(p4) ;; 12ET
 ip cps2pch p4, -2 ;; tuning table is cycle of fifths
 p5 = ampdbfs(p5)
 kamp = p5
 a1 oscil kamp, ip, 1
 a2 linseg 0, 0.1, 1, p3-0.2, 1, 0.1, 0
-out a1 * a2
+out a1 * a2 * 0.25 ;; leave room for four parts without clipping
 endin
 </CsInstruments>
 

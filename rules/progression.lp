@@ -42,17 +42,17 @@ partTime(P,1..TM) :- part(P), partTimeMax(P,TM). %changed
 
 %% Each part can only play one note at a given time
 %% This is needed so that partial pieces can be supplied.
- :- 2 { choosenNote(P,T,NN) : note(NN), rest(P,T) }, part(P), partTime(P,T). %tag
+ :- 2 { choosenNote(P,T,NN) : note(NN) ; rest(P,T) }, part(P), partTime(P,T).
 
 %% At every time step the note may change
 %% It changes by stepping (moving one note in the scale)
 %% or leaping (moving more than one note)
 %% These can either be upwards or downwards
-#count { 1:changes(P,T); 1:repeated(P,T);
-    1:toRest(P,T); 1:fromRest(P,T);
-    1:incorrectProgression(P,T) } = 1 :- part(P), partTime(P,T), partTimeMax(P,TM), T != TM. %changed
-#count { 1:stepAt(P,T); 1:leapAt(P,T) } = 1 :- part(P), changes(P,T), partTimeMax(P,TM), T != TM. %changed
-#count { 1:downAt(P,T);   1:upAt(P,T) } = 1 :- part(P), changes(P,T), partTimeMax(P,TM), T != TM. %changed
+1 { changes(P,T) ; repeated(P,T) ;
+    toRest(P,T) ; fromRest(P,T) ;
+    incorrectProgression(P,T) } 1 :- part(P), partTime(P,T), partTimeMax(P,TM), T != TM. %changed
+1 { stepAt(P,T) ; leapAt(P,T) } 1 :- part(P), changes(P,T), partTimeMax(P,TM), T != TM. %changed
+1 { downAt(P,T) ; upAt(P,T) } 1 :- part(P), changes(P,T), partTimeMax(P,TM), T != TM. %changed
 
 stepDown(P,T) :- part(P), stepAt(P,T), downAt(P,T). %changed
 stepUp(P,T)   :- part(P), stepAt(P,T),   upAt(P,T). %changed
