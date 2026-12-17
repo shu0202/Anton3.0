@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#0b665e"/>
+  <clipPath id="disc"><circle cx="512" cy="512" r="334"/></clipPath>
+  <circle cx="512" cy="512" r="318" fill="none" stroke="#fff" stroke-width="32"/>
+  <g fill="#fff" transform="translate(218.52000000000004 90.98000000000002) scale(0.58)">
+    <path d="M392 366 Q392 342 415 336 L681 270 Q712 263 712 294 V629 H656 V416 L448 468 V695 H392 Z"/>
+    <ellipse cx="367.7" cy="706" rx="82" ry="62" transform="rotate(-18 367.7 706)"/>
+    <ellipse cx="631.7" cy="640" rx="82" ry="62" transform="rotate(-18 631.7 640)"/>
+  </g>
+  <rect x="170" y="584" width="684" height="270" fill="#fff" clip-path="url(#disc)"/>
+  <g fill="#0b665e">
+    <rect x="383" y="600" width="14" height="256"/>
+    <rect x="358" y="564" width="64" height="128" rx="10"/>
+    <rect x="505" y="600" width="14" height="256"/>
+    <rect x="480" y="564" width="64" height="128" rx="10"/>
+    <rect x="627" y="600" width="14" height="256"/>
+    <rect x="602" y="564" width="64" height="128" rx="10"/>
+  </g>
+</svg>

@@ -63,6 +63,14 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; margin:
 .notice.bad { background: var(--error-tint); color: var(--error); overflow-wrap: anywhere; }
 .center { flex: 1; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
 .center strong { font-size: 18px; font-weight: 500; }
+.seconds { font-variant-numeric: tabular-nums; }
+.bounce { width: min(320px, 100%); height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bounce::before { content: ""; display: block; width: 30%; height: 100%; border-radius: 4px; background: var(--accent); animation: bounce 0.9s ease-in-out infinite alternate; }
+@keyframes bounce { to { transform: translateX(calc(100% / 0.3 - 100%)); } }
+@media (prefers-reduced-motion: reduce) {
+  .bounce::before { width: 100%; animation: fade 1.2s ease-in-out infinite alternate; }
+  @keyframes fade { to { opacity: 0.3; } }
+}
 
 /* Compose */
 .options { width: 348px; flex-shrink: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 24px; background: var(--panel); border-right: 1px solid var(--line); }

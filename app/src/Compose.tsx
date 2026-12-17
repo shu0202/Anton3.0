@@ -187,8 +187,9 @@ export function Compose({ piece, onPiece, onDiagnose, player, say }: Props) {
         {problem && <div className="notice bad" role="alert">{problem}</div>}
         {working ? (
           <div className="card center" role="status">
-            <strong>Looking for a piece that obeys all the rules</strong>
-            <span className="muted">More parts and more notes take longer. {seconds > 1 && `${seconds} seconds`}</span>
+            <strong>Composing</strong>
+            <div className="bounce" aria-hidden="true" />
+            <span className="muted seconds" aria-hidden="true">{seconds} s</span>
             <button className="button" onClick={() => void api.stop()}>Stop</button>
           </div>
         ) : !piece ? (
