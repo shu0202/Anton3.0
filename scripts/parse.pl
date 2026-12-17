@@ -1,4 +1,4 @@
-#!/usr/bin/perl -w -I ./lib/
+#!/usr/bin/perl -w
 
 ## Copyright (C) 2010 Martin Brain and Georg Boenn
 ## 
@@ -27,7 +27,11 @@
 
 use strict;
 use Getopt::Long;
+use FindBin;
+use lib "$FindBin::Bin/lib";
 use parseAnswerSet;
+
+my $ROOT = "$FindBin::Bin/..";  # The main folder of the project
 
 ## Declare variables
 
@@ -611,7 +615,7 @@ for ($i = 0; $i < 12; ++$i) {
 # If in CSound mode, print out the necessary header
 #if (($output eq "csound") or ($output eq "csound-advanced")) {
 if ($output eq "csound") {
-  open(FH,"csound-templates/$template.csd") or die("Can't open template \"$template\"");
+  open(FH,"$ROOT/csound-templates/$template.csd") or die("Can't open template \"$template\"");
 
   while (<FH>) {
     if ($_ =~ /;; GENERATED TUNES GO HERE/) {

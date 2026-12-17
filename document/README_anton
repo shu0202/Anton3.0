@@ -24,25 +24,25 @@ Generation
 To help manage the myriad of options, a program builder script is used.  The following are some examples:
 
 # Creates a program with the default length, mode, etc.  The task defaults to compose.
-$ ./programBuilder.pl > program
+$ ./scripts/programBuilder.pl > program
 
 
 # Pieces of length 10 (each) in a minor mode.
-$ ./programBuilder.pl --task=compose --mode=minor --time=10 > program
+$ ./scripts/programBuilder.pl --task=compose --mode=minor --time=10 > program
 
 
 # A piece consisting of two parts
-$ ./programBuilder.pl --task=compose --style=duet > program
+$ ./scripts/programBuilder.pl --task=compose --style=duet > program
 
 
 # Composes a tune using the given piece.
 # If the piece is complete then this should give only one answer set.  
 # If it is a fragment it will give up to N tunes
-$ ./programBuilder.pl --task=compose --piece=examples/good/simple.1 > program
+$ ./scripts/programBuilder.pl --task=compose --piece=examples/good/simple.1 > program
 
 
 # Returns answer sets describing which rules are broken by the piece.
-$ ./programBuilder.pl --task=diagnose --piece=examples/bad/solo_minor_bugs.1 > program
+$ ./scripts/programBuilder.pl --task=diagnose --piece=examples/bad/solo_minor_bugs.1 > program
 
 
 Solving
@@ -66,31 +66,31 @@ Interpretting the results is done using the parse script.  It supports a number 
 
 1. Human readable:
 
-$ ./parse.pl --output=human < tunes
+$ ./scripts/parse.pl --output=human < tunes
 
 To switch key (within the same mode), simply use the --fundamental flag.
 Without this, the fundamental note defaults to the basic choice for the given mode.
 
-$ ./parse.pl --output=human --fundamental=g < tunes
+$ ./scripts/parse.pl --output=human --fundamental=g < tunes
 
 
 2. Example format (see below), essentially an AnsProlog fragment,
  suitable for use with programBuilder --piece=...
 
-$ ./parse.pl --output=example < tunes
+$ ./scripts/parse.pl --output=example < tunes
 
 
 3. Lilypond format.  The score will display one bar for each answer,
  polyphonic answers are displayed on grouped staves. (Note that the
  fundamental appears option is buggy with lilypond output).
 
-$ ./parse.pl --output=lilypond < tunes > tunes.ly
+$ ./scripts/parse.pl --output=lilypond < tunes > tunes.ly
 $ lilypond tunes.ly
 
 
 4. Csound format.
 
-$ ./parse.pl --output=csound < tunes > tunes.csd
+$ ./scripts/parse.pl --output=csound < tunes > tunes.csd
 $ csound tunes.csd -W
 
 The csound-templates/ directory contains a number of csound files into which
@@ -103,9 +103,9 @@ Putting it all Together
 
 If you wanted to play 4 bars of a duet in E major, you might run:
 
-$ ./programBuilder.pl --task=compose --style=duet --mode=major --time=16 > program
+$ ./scripts/programBuilder.pl --task=compose --style=duet --mode=major --time=16 > program
 $ cat program | gringo | clasp --restart-on-model --rand-freq=0.05 --seed=$RANDOM 1 > tunes
-$ ./parse.pl --fundamental=e --output=csound --template=wind-quartet < tunes > tunes.csd
+$ ./scripts/parse.pl --fundamental=e --output=csound --template=wind-quartet < tunes > tunes.csd
 $ csound tunes.csd -W
 $ aplay test.wav
 
@@ -117,7 +117,7 @@ Anton also has a diagnosis mode.  This allows errors in pieces or parts of piece
 
 The simpliest case is to use with a piece in example format (see below):
 
-$ ./programBuilder.pl --task=diagnose --piece=examples/bad/solo_minor_bugs.1 > program
+$ ./scripts/programBuilder.pl --task=diagnose --piece=examples/bad/solo_minor_bugs.1 > program
 
 This should have one answer set which contains error atoms giving each thing wrong with the piece.  As errors are given per time step and per part, they may not be quite where you expect them (in the case of errors caused by sequences / combinations of notes).  If it has no answer sets then the piece is free of errors.
 
@@ -136,21 +136,21 @@ Examples
 
 The examples directory contains a number of examples, sorted into directories by good (things that people think are interesting tunes), valid (things that are musically correct but uninteresting) and bad (things that are incorrect).  They are stored as ASP program fragments.  A couple of helper scripts have are provided:
 
-$ ./save.pl valid myexample < tunes
+$ ./scripts/save.pl valid myexample < tunes
 
 Saves a set of answer sets (in the file tunes) as valid examples.  Each answer set will be saved as myexample.1, myexample.2, etc. and will be put into the correct (sub)directory (so that an automated script can test these).  Note save must be run from the base directory as currently paths are hardcoded.
 
-$ ./programBuilder.pl --task=parse --piece=examples/valid/myexample.3
+$ ./scripts/programBuilder.pl --task=parse --piece=examples/valid/myexample.3
 
 Will convert the example in examples/valid/myexample.3 into a program that will give that piece (valid or not, complete or not) as an answer set, so if you wanted to hear some of the examples:
 
-$ ./programBuilder.pl --task=parse --piece=examples/good/brilliant | gringo | clasp | ./parse.pl --output=csound > brilliant.csd
+$ ./scripts/programBuilder.pl --task=parse --piece=examples/good/brilliant | gringo | clasp | ./scripts/parse.pl --output=csound > brilliant.csd
 $ csound brilliant.csd -W
 # ...
 
 To check that an example can still be produced, simply add it to the input program:
 
-$ ./programBuilder.pl --piece=examples/valid/myexample.3 | gringo | clasp $N > tunes
+$ ./scripts/programBuilder.pl --piece=examples/valid/myexample.3 | gringo | clasp $N > tunes
 
 This should result in exactly one answer set, which is the same as the example.
 
@@ -161,11 +161,11 @@ Automated Testing
 
 The examples also form the basis of the automatic regression test system.  To check that all of the good and valid examples can still be generated and that there have been no regressions, run:
 
-$ ./test.sh
+$ ./scripts/test.sh
 
 To run one test:
 
-$ ./test.sh examples/valid/range.1
+$ ./scripts/test.sh examples/valid/range.1
 
 This uses the $GROUNDER and $SOLVER environmental variables to determine what solver is being used.
 
@@ -205,9 +205,9 @@ parse options
 Example
 -------
 
-$ ./programBuilder.pl --task=compose --style=duet --mode=major --rhythm --measures=2 --time-signature="4/4" --time=15,10 > program
+$ ./scripts/programBuilder.pl --task=compose --style=duet --mode=major --rhythm --measures=2 --time-signature="4/4" --time=15,10 > program
 $ cat program | gringo | clasp --restart-on-model --rand-freq=0.05 --seed=$RANDOM 1 > tunes
-$ ./parse.pl --fundamental=g --output=csound --template=wind-quartet < tunes > tunes.csd
+$ ./scripts/parse.pl --fundamental=g --output=csound --template=wind-quartet < tunes > tunes.csd
 $ csound tunes.csd -W
 $ aplay test.wav
 

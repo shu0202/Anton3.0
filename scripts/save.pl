@@ -1,4 +1,4 @@
-#!/usr/bin/perl -w -I ./lib/
+#!/usr/bin/perl -w
 
 ## Copyright (C) 2010 Martin Brain and Georg Boenn
 ## 
@@ -27,7 +27,11 @@
 
 use strict;
 use Getopt::Long;
+use FindBin;
+use lib "$FindBin::Bin/lib";
 use parseAnswerSet;
+
+my $ROOT = "$FindBin::Bin/..";  # The main folder of the project
 
 # Declare variables
 my $help;
@@ -71,7 +75,7 @@ if (! (($verdict eq "good") || ($verdict eq "valid") ||
 
 
 # Create the directory (if needed) to put
-system("mkdir -p examples/$verdict/");
+system("mkdir", "-p", "$ROOT/examples/$verdict");
 
 
 # Work through the input
@@ -85,11 +89,11 @@ while ((($type,$line) = parseAnswerSet(\*STDIN)) && ($type ne "End")) {
     print STDERR "Found answer set $answerSetCounter ... ";
 
     # Check to see if file already exists
-    if (!($force) && (-e "examples/$verdict/$name.$answerSetCounter")) {
+    if (!($force) && (-e "$ROOT/examples/$verdict/$name.$answerSetCounter")) {
       die "File examples/$verdict/$name.$answerSetCounter already exists.\n";
     } else {
       # Write to file
-      open FH, "| ./parse.pl --output=example >examples/$verdict/$name.$answerSetCounter";
+      open FH, "| '$FindBin::Bin/parse.pl' --output=example >'$ROOT/examples/$verdict/$name.$answerSetCounter'";
       print FH "Answer: 1\nStable Model: $line\n";
       close FH;
 

@@ -7,6 +7,9 @@
 # An automated test script that makes sure that all of the good and valid examples
 # can still be generated and that none of the bad examples can be generated.
 
+# Run from the main folder of the project
+cd "$(dirname "$0")/.." || exit 1
+
 # Set up the solver and parser strings
 if [ "$SOLVER" = "" ]; then
     SOLVER="clasp"
@@ -22,7 +25,7 @@ test () {
     task=$2
 
     printf "%s\t" "$example"
-    generated=`./programBuilder.pl --task=$task --piece=$example | $GROUNDER | $SOLVER $N | ./countAnswerSets.pl`
+    generated=`./scripts/programBuilder.pl --task=$task --piece=$example | $GROUNDER | $SOLVER $N | ./scripts/countAnswerSets.pl`
 
 
     if [ "$generated" = "1" ]; then

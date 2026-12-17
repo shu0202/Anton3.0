@@ -1,4 +1,4 @@
-#!/usr/bin/perl -I ./lib/
+#!/usr/bin/perl
 
 ## Copyright (C) 2010 Martin Brain and Georg Boenn
 ## 
@@ -28,6 +28,8 @@
 # Used by test.sh, broken out into a separate script so that it can handle
 # the different output formats used by different solvers.
 
+use FindBin;
+use lib "$FindBin::Bin/lib";
 use parseAnswerSet;
 
 $count = 0;

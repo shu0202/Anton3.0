@@ -28,6 +28,9 @@
 
 use strict;
 use Getopt::Long;
+use FindBin;
+
+my $ROOT = "$FindBin::Bin/..";  # The main folder of the project
 
 sub outputFileOrDie {
     my $path = shift;
@@ -37,7 +40,7 @@ sub outputFileOrDie {
     open $FH, "<$path" or die("Can't open \"$path\"");
     while ($line = <$FH>) {
       if ($line =~ /^#include \"([a-zA-Z0-9\/\.]+)\"/) {
-	outputFileOrDie($1);
+	outputFileOrDie("$ROOT/$1");
       } else {
 	print $line;
       }
@@ -299,15 +302,15 @@ if ($task eq "parse") {
 } else {
 
   # Only include the necessary styles
-  outputFileOrDie("rules/styles/$style.lp");
+  outputFileOrDie("$ROOT/rules/styles/$style.lp");
   
   # If we are using rhythm, include the relevant files
   if ($rhythm >= 0) {
-    outputFileOrDie("rules/rhythm.lp");
+    outputFileOrDie("$ROOT/rules/rhythm.lp");
   } else {
-    outputFileOrDie("rules/monorhythmic.lp");
+    outputFileOrDie("$ROOT/rules/monorhythmic.lp");
   }
   
   # Output what to compute
-  outputFileOrDie("rules/tasks/$task.lp");
+  outputFileOrDie("$ROOT/rules/tasks/$task.lp");
 }
