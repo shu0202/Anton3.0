@@ -93,8 +93,62 @@ noteAtMost(P,T,N+1)  :- noteAtMost(P,T,N), note(N+1).
 | F | Smaller form of `noteOverlap` and the repetition rules | Up to 17% less size | Medium | Medium |
 | G | Write the rhythm rules again, with a time grid | Faster for all pieces with rhythm. Not tested | Large | High: easy to change the music rules |
 | H | Use clingo with multi-shot solving | Add one phrase at a time and keep what the solver learned. Not tested | Large | Medium: the app must use the clingo library |
+| I | Pipeline: solve the rhythm first, then give `noteOverlap` to the pitch solver as facts. The same idea as D, with the rules in two programs | The harmony rules become small: each note has only the 1 to 3 notes that sound with it. Not tested | Medium | Medium: some rhythms can have no correct notes |
+| J | Pipeline with feedback: when the pitch solver fails, send the cause (an unsatisfiable core) back to the rhythm solver as a new rule | Fewer failed rhythms, and the method stays complete. Not tested | Medium | Medium: a core can be too large to be a useful rule |
+| K | A rhythm solver made for scheduling (CP-SAT or clingo-dl) in place of the ASP rhythm rules | A faster rhythm step for long pieces. Not tested | Medium | Medium: two copies of the rhythm rules can become different |
+| L | A clingo propagator for the timeline, in Rust, inside the app. Close to G and H | No ground `noteOverlap` table at all. Not tested | Large | High: complex code inside the search |
 
 Test each approach with 10 or more seeds, one test at a time, and compare the middle time and the number of tries that fail.
+
+## Split the rules between solvers
+The two largest rules are large because rhythm and notes are chosen in one search.
+Before the rhythm is known, each note can sound with many notes of the other part.
+So gringo makes a copy of each harmony rule for each time pair that can overlap, and for each pair of notes.
+The search is also slow, because a bad note choice is found only after the rhythm is set.
+
+Harmony needs rhythm only through `noteOverlap`: which notes sound together.
+This is a small link, so the rules can be split between solvers. Each solver then does the part that it is good at.
+
+### Rule groups
+| Group | Example rules | Type of problem | Possible solver |
+|---|---|---|---|
+| Rhythm and meter | Farey tree, durations, `timeToNode`, one note for each beat | Scheduling of intervals on a timeline | clingo with only the rhythm rules, CP-SAT or clingo-dl |
+| Melody, one part | Leaps, steps, repeated notes, tritone, range (`melody.lp`) | A sequence: each note depends on the notes before it | clingo |
+| Harmony, between parts | Parts can not cross, maximum distance, parallel fifths and octaves, dissonance (`harmony.lp`) | Pitch rules on notes that sound together | clingo, with `noteOverlap` as facts |
+| Whole piece | Parts meet only once (`haveMet`), lowest and highest note, form | Counts and structure for the full piece | clingo, or code in the app |
+
+### Test plan
+Do this test outside the app, with clingo only, before any new solver.
+
+1. **List the rules.** For each rule, write the group, and if it uses rhythm, pitch or both.
+   - Find the rules that need rhythm and pitch together, for example a rule for strong beats.
+     These rules go into the pitch program, with the strong beats as facts from the rhythm program.
+   - Find the rules for the whole piece.
+2. **Make two programs.**
+   - `rhythm-only`: the rhythm and meter rules. Output: `timeToNode` and `noteOverlap` for each part.
+   - `pitch-only`: the melody, harmony and whole-piece rules. Input: the output of `rhythm-only` as facts.
+3. **Make a small script** that runs `rhythm-only`, then `pitch-only`.
+   When `pitch-only` has no answer, run `rhythm-only` again with a new seed. Set a limit on the number of tries.
+4. **Check each result** with the full program and `explain.lp`.
+   The full program is the reference for the music rules. All 77 tests must pass.
+5. **Measure** with the benchmark script from phase 1: 10 seeds, one test at a time.
+   Record the size, the prepare time and the search time for each step, and the number of rhythm tries.
+
+| Piece | Now (one program) | Split: size | Split: time | Rhythm tries |
+|---|---|---|---|---|
+| Duet, 4 bars, rhythm | 62 MB, about 7 s | | | |
+| Duet, 8 bars, rhythm | 347 MB, about 58 s or more | | | |
+| Duet, 16 bars, rhythm | more than 60 s to prepare | | | |
+| Quartet, 4 bars, rhythm | 255 MB, about 40 s or more | | | |
+
+- **Done when:** the split gives the same errors as the full program for all tests,
+  and an 8-bar duet is at least 2 times faster in the middle time.
+- **Then:** add approach J if more than 3 of 10 tries need a new rhythm.
+  Test approach K only if the rhythm step is more than half of the total time.
+- **Stop if:** most rhythms have no correct notes, even with approach J.
+  Then rhythm and pitch are too closely linked for a split, and approach G or H is a better choice.
+
+Keep one full ASP program for **Diagnose**. It checks a fixed piece, so it stays fast with all the rules.
 
 ## Phases
 ### Phase 1: easy speed
@@ -112,6 +166,8 @@ Approaches C and D, outside the app.
 - When a phrase has no good next phrase, go back one phrase and try again.
 - **Done when:** 9 of 10 tries make a correct 16-bar duet in less than 60 seconds.
 - **Stop if:** more than half of the tries end in a dead end. Then test H.
+- Test approach I (the split) as the test of approach D. Use the test plan in "Split the rules between solvers".
+- The split and the phrases can work together: split the rules inside each phrase.
 
 ### Phase 3: longer pieces in the app
 - Increase the limits: 64 notes and 8 bars today.
@@ -127,7 +183,60 @@ Approaches C and D, outside the app.
 Do this only if quartets with rhythm are still too slow after phase 2.
 - Approaches F, then G or H.
 
+### Phase 6: song form and layers
+The goal is a song of about 3 minutes, for example a pop song with 5 to 8 parts.
+At 120 beats per minute in 4/4, this is about 90 bars.
+One search for all parts and all bars is not possible: the harmony rules compare each pair of parts
+(1 pair for a duet, 6 for a quartet, 28 for 8 parts), and the problem grows quickly with the length.
+
+A song repeats a small number of sections, for example:
+Intro, Verse, Pre-chorus, Chorus, Verse, Pre-chorus, Chorus, Bridge, Chorus, Outro.
+Each section is 4 to 8 bars, so new music is only about 16 to 32 bars. The other bars are copies, or copies with a small change.
+
+Make the song one layer at a time. Each layer is a small search, and the layers before it are fixed facts.
+Each new part is checked against the chords and the melody only, not against all other parts.
+
+| Step | Layer | Uses | Method |
+|---|---|---|---|
+| 1 | Form and chord progression | Nothing | Small ASP program, or select from a list |
+| 2 | Drums | Form | Templates for each style, not a search |
+| 3 | Bass | Chords, kick drum | Small ASP search for each section |
+| 4 | Lead melody | Chords, rhythm grid | ASP search for each phrase, as in phase 2 |
+| 5 | Second melody or harmony part | Melody, chords | ASP search for each phrase |
+| 6 | Arrangement: which parts play in each section | Form | Code in the app |
+
+The rules today are for classical counterpoint. Some of them are wrong for pop music:
+
+| Rule today | In pop music |
+|---|---|
+| No parallel fifths or octaves | Power chords and doubled lines are normal |
+| Parts can not cross | Pads and leads cross often |
+| Same interval at most 3 times | Riffs repeat the same interval many times |
+| No repeated notes in a window | Hooks repeat notes on purpose |
+| Maximum distance of 16 semitones between parts | Bass and lead are often 2 to 3 octaves apart |
+
+- Make a new pop rule set, selected with `--style`. Keep the classical rules as they are.
+  Examples of pop rules: chord tones on strong beats, a melody range that a singer can sing,
+  the bass on the root note when the chord changes.
+- Use Diagnose with the pop rules, so that the app can explain why a melody does not work in this style.
+- Show each section in the app when it is ready, as in phase 3.
+- Rules can make correct music that is still not interesting.
+  If necessary, make many candidates for each section and select the best one with a simple score.
+- Sound design, production and vocals are not part of this phase.
+
+Do this phase only after phases 2 and 4. It needs the phrase method and the form.
+
+- **Done when:** the app makes a song of 3 minutes with at least 4 layers in less than 2 minutes,
+  and Diagnose with the pop rules finds no errors.
+- **Stop if:** one layer often has no correct answer for the layers before it.
+  Then add feedback between the layers, as in approach J.
+
 ## Questions to answer first
 1. How long must a piece be: 16, 32 or 64 bars?
 2. Is a wait of 60 seconds acceptable, if the first phrases show earlier?
 3. Which is more important: long duets or quartets?
+4. Which rules need rhythm and pitch at the same time?
+5. Must the split method be complete, or is "try a new rhythm" sufficient?
+6. Is a second solver library (for example OR-Tools for CP-SAT) acceptable in the app?
+7. Is pop music a goal for the project, or only classical styles?
+8. Which layers are most important first: chords, bass, melody or drums?
