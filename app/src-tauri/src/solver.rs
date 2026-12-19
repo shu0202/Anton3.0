@@ -40,6 +40,7 @@ fn solve(tools: &Tools, input: String, seed: Option<u32>, stop: &AtomicBool) -> 
     let mut gringo = tools.command(Tool::Gringo)?;
     let mut clasp = tools.command(Tool::Clasp)?;
     clasp.arg("--outf=2");
+    clasp.arg(format!("--parallel-mode={}", threads()));
     if let Some(seed) = seed {
         clasp.args(["--rand-freq=0.05".to_string(), format!("--seed={seed}"), "1".to_string()]);
     } else {
@@ -62,6 +63,13 @@ fn solve(tools: &Tools, input: String, seed: Option<u32>, stop: &AtomicBool) -> 
             .ok_or_else(|| "clasp gave an empty result.".into()),
         other => Err(format!("clasp stopped early ({other}). {}", first_error(&solver.stderr))),
     }
+}
+
+/// The number of clasp threads: all cores but two, so that the computer stays usable, and at most 8.
+/// More than 8 threads did not make the search faster in the measurements in `document/phases.md`.
+fn threads() -> usize {
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    cores.saturating_sub(2).clamp(1, 8)
 }
 
 fn first_error(text: &str) -> &str {

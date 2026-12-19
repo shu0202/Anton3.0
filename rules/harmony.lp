@@ -56,8 +56,10 @@ error(P1,T1,err_dibp) :- part(P1), part(P2), chromaticPosition(C1), chromaticPos
 %% The maximum distance between parts is an octave plus 4 semitones (i.e. 16 semitones).
 #const err_mdbp="Over maximum distance between parts".
 reason(err_mdbp).
-error(P,T1,err_mdbp) :- part(P), note(N2), note(N1), choosenNote(P,T1,N1), choosenNote(P+1,T2,N2),
-                        N1 > N2 + 16, part(P+1), noteOverlap(P,T1,P+1,T2). %changed
+%% The rule compares "this note or higher" with "this note or lower", not each pair of notes.
+%% This makes the ground program about half the size. It is the same as N1 > N2 + 16.
+error(P,T1,err_mdbp) :- part(P), part(P+1), noteAtLeast(P,T1,N+17), noteAtMost(P+1,T2,N),
+                        noteOverlap(P,T1,P+1,T2).
 
 % Alternative, octave based enocding
 %error(P,T1,err_mdbp) :- choosenOctave(P,T1,O1), choosenOctave(P+1,T2,O2),
@@ -75,8 +77,16 @@ error(P,T1,err_mdbp) :- part(P), note(N2), note(N1), choosenNote(P,T1,N1), choos
 %% Parts can't cross over.
 #const err_pcc="Parts can not cross".
 reason(err_pcc).
-error(P,T1,err_pcc) :- part(P), note(N2), note(N1), choosenNote(P,T1,N1), choosenNote(P+1,T2,N2),
-                       N1 < N2, part(P+1), noteOverlap(P,T1,P+1,T2). %changed
+%% The same form as above. It is the same as N1 < N2.
+error(P,T1,err_pcc) :- part(P), part(P+1), noteAtMost(P,T1,N), noteAtLeast(P+1,T2,N+1),
+                       noteOverlap(P,T1,P+1,T2).
+
+%% noteAtLeast(P,T,N): the note of part P at time T is N or higher.
+%% noteAtMost(P,T,N): the note of part P at time T is N or lower.
+noteAtLeast(P,T,N)   :- choosenNote(P,T,N), note(N).
+noteAtLeast(P,T,N-1) :- noteAtLeast(P,T,N), note(N-1).
+noteAtMost(P,T,N)    :- choosenNote(P,T,N), note(N).
+noteAtMost(P,T,N+1)  :- noteAtMost(P,T,N), note(N+1).
 
 
 %% Parts can only ever meet at a single point, and this can only happen once.

@@ -15,6 +15,7 @@ The time for `./scripts/test.sh`, one test at a time, on an Apple M2 Pro with 10
 |---|---|---|---|---|---|
 | 18 December 2026 | `eb81bda` | 77: good, valid and bad, no expected errors | 19.6 s | 19.1 s | 19.1 s |
 | 19 December 2026 | `eb81bda` | 112: see below | 153.5 s | 157.3 s | 173.1 s |
+| 19 December 2026 | phase 1: smaller rules in `harmony.lp` | 112 | 67.0 s | | |
 
 The 112 tests:
 
@@ -25,11 +26,13 @@ The 112 tests:
 | `bad` | 71 | `diagnose` finds errors, and `explain` finds exactly the rules in the `% expect:` lines | about 40 s |
 | `bad-rhythm` | 5 | The same as `bad`. The app can not open these pieces, because their rhythm does not match their bars, time signature or notes | about 75 s |
 
-- Use the second row as the reference after each rule change: run `time ./scripts/test.sh` and compare with the middle time, about 157 s.
-- A change of more than 20% (less than 125 s or more than 190 s) is a real change, not noise.
-  Run 3 was 10% slower than the other runs with the same tests, so do not use one run alone.
+- Use the last row as the reference after each rule change: run `time ./scripts/test.sh` and compare with about 67 s.
+  The last row has only one run, so run the tests 3 times when you add the next row.
+- A change of more than 20% (less than 54 s or more than 80 s) is a real change, not noise.
+  In the second row, run 3 was 10% slower than the other runs with the same tests, so do not use one run alone.
+- `test.sh` uses clasp with one thread. The app uses up to 8 threads, so the app is faster than these times.
 - All tests must pass. A faster time with a failed test is not an improvement.
-- The pieces with rhythm use 70% of the time. This is the same problem as in the measurements below.
+- Before phase 1, the pieces with rhythm used 70% of the time. The smaller rules in phase 1 made the full run 2.3 times faster.
 
 ### Rules that the tests do not cover
 There are 62 error rules. Some rules have one copy in each style file, so the count is by rule and file.
@@ -99,7 +102,7 @@ Another test ran during some of the new 8-bar duet tries, so those times can be 
 - The music rules did not change: all 77 tests pass, the number of broken rules is the same for all 49 bad examples,
   and the number of possible pieces is the same in 6 small cases.
 
-This form is not in the project yet. It replaces the two `error` rules in `rules/harmony.lp`:
+This form is in `rules/harmony.lp` since phase 1. It replaced the two `error` rules there:
 
 ```prolog
 error(P,T1,err_mdbp) :- part(P), part(P+1), noteAtLeast(P,T1,N+17), noteAtMost(P+1,T2,N), noteOverlap(P,T1,P+1,T2).
@@ -130,11 +133,11 @@ noteAtMost(P,T,N+1)  :- noteAtMost(P,T,N), note(N+1).
 ## Approaches to test
 | # | Approach | Expected result | Effort | Risk |
 |---|---|---|---|---|
-| A | Smaller form of the two largest rules | Half the memory and prepare time. Measured | Small | Low |
-| B | Use more CPU cores | 1.5 to 3 times faster on small pieces. Measured | Small | Low |
+| A | Smaller form of the two largest rules | Half the memory and prepare time, and a faster search for pieces with rhythm. Done in phase 1 | Small | Low |
+| B | Use more CPU cores | 1.2 to 3.5 times faster, and no very slow seeds. Done in phase 1 | Small | Low |
 | C | Compose in phrases of 2 to 4 bars, then join them | Time grows in step with the length. Not tested | Medium | Medium: joins and dead ends |
 | D | Make the rhythm first, then the notes | Two small searches, not one large search. Not tested | Medium | Medium: some rhythms can have no notes |
-| E | Start again with a new seed after a short time | Fewer very slow tries, because the times differ much between seeds. Not tested | Small | Low |
+| E | Start again with a new seed after a short time | Not used: a fixed time stops good searches of long pieces, and B already removes the slow seeds. Measured in phase 1 | Small | Low |
 | F | Smaller form of `noteOverlap` and the repetition rules | Up to 17% less size | Medium | Medium |
 | G | Write the rhythm rules again, with a time grid | Faster for all pieces with rhythm. Not tested | Large | High: easy to change the music rules |
 | H | Use clingo with multi-shot solving | Add one phrase at a time and keep what the solver learned. Not tested | Large | Medium: the app must use the clingo library |
@@ -202,6 +205,30 @@ Approaches A, B and E.
 - Put the smaller rules in `rules/harmony.lp`.
 - Use more cores in the app, but leave some free for the user.
 - **Done when:** all tests pass, and a 4-bar duet is at least 1.5 times faster in the middle time.
+
+#### Results of phase 1 (19 December 2026)
+Measured with `./scripts/benchmark.pl`: 10 seeds, one run at a time, a search limit of 60 seconds,
+on an Apple M2 Pro with 10 cores. The app settings: `--rand-freq=0.05`, a seed and one answer.
+Use `./scripts/benchmark.pl --list` to see the pieces.
+
+Middle search time in seconds, with the slowest seed in brackets. Size and prepare time are for the program of each piece.
+
+| Piece | Size MB, before → A | Prepare, before → A | Before | A: smaller rules | A + B: 8 threads | A + E: restart after 10 s | A + B + E |
+|---|---|---|---|---|---|---|---|
+| Duet, 4 bars | 47 → 24 | 2.1 → 1.2 | 2.7 (3.5) | 1.8 (2.1) | **1.5 (1.6)** | 1.6 (1.9) | 1.4 (1.7) |
+| Quartet, 32 notes, no rhythm | 25 → 17 | 1.1 → 0.8 | 6.3 (43.0) | 8.7 (49.8) | **2.5 (3.2)** | 4.3 (24.5) | 2.2 (3.4) |
+| Quartet, 4 bars | 179 → 92 | 7.1 → 4.0 | 11.9 (13.6) | 8.2 (10.6) | **7.0 (7.5)** | 8.2 (9.2) | 6.2 (6.5) |
+| Duet, 8 bars | 253 → 158 | 9.7 → 6.6 | 16.6 (20.7) | 11.8 (16.1) | **12.6 (15.7)** | 6 of 10 at the limit | 10 of 10 at the limit |
+
+- A 4-bar duet is 1.8 times faster (search 2.7 → 1.5 s, prepare and search 4.8 → 2.7 s). Phase 1 is done.
+- A: the smaller rules halve the size and the prepare time. The search is faster for the pieces with rhythm.
+- B: 8 threads remove the very slow seeds. For a quartet without rhythm, the slowest seed is 3.2 s, not 50 s.
+- E is not used. A search of an 8-bar duet takes 11 to 16 s, so a restart after 10 s stops a good search
+  and starts again from the beginning. With B, restarts give almost no gain for the other pieces.
+- The app now uses all cores but two, at most 8 (`threads()` in `app/src-tauri/src/solver.rs`).
+- These times are faster than the times in "What we measured", because those tests ran three at the same time.
+  Use the "Before" column as the reference, not the older tables.
+- The duet with 8 bars is still at 12.6 s with 8 threads. The search, not the size, is the limit. This is the subject of phase 2.
 
 ### Phase 2: test the phrase method
 Approaches C and D, outside the app.

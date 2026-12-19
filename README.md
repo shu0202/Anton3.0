@@ -40,7 +40,7 @@ The tests run the real solver, LilyPond and Csound. They take approximately 2 mi
 | `rules` | The rules of Anton. The app contains a copy, so build the app again after a change |
 | `examples` | Good, valid, bad and rhythm pieces. The app and the tests use them. `bad-rhythm` is only for the tests, because the app can not open these pieces |
 | `csound-templates` | The instruments for WAV export |
-| `scripts` | The scripts to run Anton from the terminal, and `test.sh` |
+| `scripts` | The scripts to run Anton from the terminal, `test.sh`, and `benchmark.pl` (speed of the solver, see `document/phases.md`) |
 | `document` | The guide of Anton 2.0, a sample of the solver output, and the gringo release notes |
 | `old` | The clingo 4.4 copy for Linux, and an old generated program. Nothing uses them |
 
