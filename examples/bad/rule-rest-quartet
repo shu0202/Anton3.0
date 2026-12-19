@@ -1,0 +1,46 @@
+% A correct quartet major piece made by compose, with one change:
+% part 3, time 5: note 25 -> a rest.
+% Expected errors, checked by scripts/test.sh:
+% expect: No rest for the wicked
+mode(major).
+style(quartet).
+part(1).
+part(2).
+part(3).
+part(4).
+partTimeMax(1,8).
+partTimeMax(2,8).
+partTimeMax(3,8).
+partTimeMax(4,8).
+choosenNote(1,1,44).
+choosenNote(1,2,42).
+choosenNote(1,3,39).
+choosenNote(1,4,46).
+choosenNote(1,5,41).
+choosenNote(1,6,42).
+choosenNote(1,7,46).
+choosenNote(1,8,44).
+choosenNote(2,1,37).
+choosenNote(2,2,37).
+choosenNote(2,3,39).
+choosenNote(2,4,37).
+choosenNote(2,5,37).
+choosenNote(2,6,30).
+choosenNote(2,7,30).
+choosenNote(2,8,37).
+choosenNote(3,1,32).
+choosenNote(3,2,34).
+choosenNote(3,3,30).
+choosenNote(3,4,29).
+rest(3,5).
+choosenNote(3,6,25).
+choosenNote(3,7,30).
+choosenNote(3,8,29).
+choosenNote(4,1,25).
+choosenNote(4,2,18).
+choosenNote(4,3,22).
+choosenNote(4,4,22).
+choosenNote(4,5,22).
+choosenNote(4,6,25).
+choosenNote(4,7,25).
+choosenNote(4,8,25).

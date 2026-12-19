@@ -1,3 +1,15 @@
+% Expected errors, checked by scripts/test.sh:
+% expect: Consonant interval repeated more than three times
+% expect: Final chord not in base position
+% expect: Final note not a tonic chord
+% expect: Leap to same chromatic position
+% expect: Leaps cancel
+% expect: Middle note of triad doubled
+% expect: Parallel leap by the same interval
+% expect: Repeated last note of scale
+% expect: Repeated perfect fifth
+% expect: Repeated perfect octave
+% expect: Split melody
 mode(major).
 part(1).
 choosenNote(1,1,44).

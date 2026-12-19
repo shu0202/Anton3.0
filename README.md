@@ -38,7 +38,7 @@ The tests run the real solver, LilyPond and Csound. They take approximately 2 mi
 |---|---|
 | `app` | The desktop app |
 | `rules` | The rules of Anton. The app contains a copy, so build the app again after a change |
-| `examples` | Good, valid, bad and rhythm pieces. The app and the tests use them |
+| `examples` | Good, valid, bad and rhythm pieces. The app and the tests use them. `bad-rhythm` is only for the tests, because the app can not open these pieces |
 | `csound-templates` | The instruments for WAV export |
 | `scripts` | The scripts to run Anton from the terminal, and `test.sh` |
 | `document` | The guide of Anton 2.0, a sample of the solver output, and the gringo release notes |
@@ -80,6 +80,16 @@ Run the regression tests:
 ```bash
 ./scripts/test.sh
 ```
+The script checks that each good, valid and rhythm example has an answer with no errors.
+It also checks that each bad example breaks exactly the rules in its `% expect:` lines.
+To run some of the tests, give the files: `./scripts/test.sh examples/bad/rule-*`.
+The script ends with exit code 1 when a test fails.
+
+To add a bad example, put the piece in `examples/bad`, and then print the rules that it breaks:
+```bash
+./scripts/programBuilder.pl --task=explain --piece=examples/bad/NAME | gringo | clasp --opt-mode=optN 0 | ./scripts/explainErrors.pl
+```
+Add one `% expect: RULE` line for each rule in the output to the start of the file.
 
 Note: <br />
 For running in terminal, please see document/README_anton for more information. <br />

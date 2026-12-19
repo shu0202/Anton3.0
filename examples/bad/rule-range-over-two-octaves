@@ -1,0 +1,20 @@
+% A correct solo major piece made by compose, with one change:
+% part 1, time 2: note 18 -> note 42.
+% Expected errors, checked by scripts/test.sh:
+% expect: Incorrect progression
+% expect: Note skipped
+% expect: Range over two octaves
+mode(major).
+style(solo).
+part(1).
+partTimeMax(1,10).
+choosenNote(1,1,20).
+choosenNote(1,2,42).
+choosenNote(1,3,13).
+choosenNote(1,4,15).
+choosenNote(1,5,20).
+choosenNote(1,6,17).
+choosenNote(1,7,18).
+choosenNote(1,8,17).
+choosenNote(1,9,15).
+choosenNote(1,10,13).

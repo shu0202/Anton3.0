@@ -1,0 +1,18 @@
+% A correct solo major piece made by compose, with one change:
+% part 1, time 9: note 15 -> note 20.
+% Expected errors, checked by scripts/test.sh:
+% expect: Last interval is not a second
+mode(major).
+style(solo).
+part(1).
+partTimeMax(1,10).
+choosenNote(1,1,20).
+choosenNote(1,2,18).
+choosenNote(1,3,13).
+choosenNote(1,4,15).
+choosenNote(1,5,20).
+choosenNote(1,6,17).
+choosenNote(1,7,18).
+choosenNote(1,8,17).
+choosenNote(1,9,20).
+choosenNote(1,10,13).

@@ -1,3 +1,5 @@
+% Expected errors, checked by scripts/test.sh:
+% expect: Repeated last note of scale
 mode(dorian).
 part(1).
 choosenNote(1,1,25).

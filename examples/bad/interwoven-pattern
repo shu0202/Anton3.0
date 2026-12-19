@@ -1,3 +1,8 @@
+% Expected errors, checked by scripts/test.sh:
+% expect: Dissonant contour
+% expect: Repeated pattern
+% expect: Split melody
+% expect: Tri-tone
 % 60 59 64 62 67 65 67 71 69 71
 % (C B) (E D) ((G F) G) (B A B)  == two patterns interwoven in sequence
 % you can see it also as:

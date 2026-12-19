@@ -1,0 +1,42 @@
+% A correct trio major piece made by compose, with one change:
+% part 2, time 5: note 41 -> a rest.
+% Expected errors, checked by scripts/test.sh:
+% expect: No rest for the wicked
+mode(major).
+style(trio).
+part(1).
+part(2).
+part(3).
+partTimeMax(1,10).
+partTimeMax(2,10).
+partTimeMax(3,10).
+choosenNote(1,1,37).
+choosenNote(1,2,39).
+choosenNote(1,3,46).
+choosenNote(1,4,44).
+choosenNote(1,5,46).
+choosenNote(1,6,48).
+choosenNote(1,7,49).
+choosenNote(1,8,37).
+choosenNote(1,9,42).
+choosenNote(1,10,41).
+choosenNote(2,1,32).
+choosenNote(2,2,34).
+choosenNote(2,3,34).
+choosenNote(2,4,41).
+rest(2,5).
+choosenNote(2,6,41).
+choosenNote(2,7,37).
+choosenNote(2,8,37).
+choosenNote(2,9,34).
+choosenNote(2,10,32).
+choosenNote(3,1,25).
+choosenNote(3,2,22).
+choosenNote(3,3,25).
+choosenNote(3,4,25).
+choosenNote(3,5,25).
+choosenNote(3,6,29).
+choosenNote(3,7,29).
+choosenNote(3,8,22).
+choosenNote(3,9,22).
+choosenNote(3,10,25).

@@ -1,3 +1,7 @@
+% Expected errors, checked by scripts/test.sh:
+% expect: Invalid minor harmonic combination
+% expect: Invalid move in a minor key
+% expect: Problem with minor mode melodic resolution
 mode(minor).
 part(1).
 choosenNote(1,1,25).

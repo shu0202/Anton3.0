@@ -8,6 +8,51 @@ All times are from one Mac with 10 CPU cores, gringo 5.7.1 and clasp 3.3.10, in 
 The same settings can take very different times, because each try uses a different random seed.
 There are only 1 to 3 tries for each case, so small differences are not proof.
 
+### Regression tests (baseline)
+The time for `./scripts/test.sh`, one test at a time, on an Apple M2 Pro with 10 cores.
+
+| Date | Rules | Tests | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|---|---|
+| 18 December 2026 | `eb81bda` | 77: good, valid and bad, no expected errors | 19.6 s | 19.1 s | 19.1 s |
+| 19 December 2026 | `eb81bda` | 112: see below | 153.5 s | 157.3 s | 173.1 s |
+
+The 112 tests:
+
+| Folder | Tests | Check | Time |
+|---|---|---|---|
+| `good`, `valid` | 28 | `compose` has an answer with no errors | about 5 s |
+| `rhythm` | 8 | `compose` has an answer with no errors | about 30 s |
+| `bad` | 71 | `diagnose` finds errors, and `explain` finds exactly the rules in the `% expect:` lines | about 40 s |
+| `bad-rhythm` | 5 | The same as `bad`. The app can not open these pieces, because their rhythm does not match their bars, time signature or notes | about 75 s |
+
+- Use the second row as the reference after each rule change: run `time ./scripts/test.sh` and compare with the middle time, about 157 s.
+- A change of more than 20% (less than 125 s or more than 190 s) is a real change, not noise.
+  Run 3 was 10% slower than the other runs with the same tests, so do not use one run alone.
+- All tests must pass. A faster time with a failed test is not an improvement.
+- The pieces with rhythm use 70% of the time. This is the same problem as in the measurements below.
+
+### Rules that the tests do not cover
+There are 62 error rules. Some rules have one copy in each style file, so the count is by rule and file.
+49 rules have at least one bad example. These 13 rhythm rules have none:
+
+| Rule | Why one changed fact does not break it | How to make an example |
+|---|---|---|
+| Highest note must be slow | The rhythm search changed only rhythm facts | Put a new highest note on a short time step in a correct rhythm piece |
+| Lowest note must be slow | The same | Put a new lowest note on a short time step |
+| Denormalised measure level | A piece with 2 bars has only one measure level | Compose a correct duet with 4 or 6 bars, then change one `expand` fact at the measure level |
+| Measure layer has divisions that are not of the same length | The same | The same |
+| Measure layer not consistant between Farey trees | The same | The same |
+| Measure layer depth different in different Farey trees | Needs a different bar structure in two parts | Write it by hand from the rule, then check it with `explain` |
+| Meter layer contains denormalised expansion by one | 4/4 has only one meter level | Compose a correct piece in 6/8, then change one `expand` fact to 1 |
+| Irregular meter, Mixed meter | Each change also broke at least 3 other rules | Search the 4-bar and 6/8 pieces above for a cleaner change |
+| Meter layer not consistant between Farey trees | Each change also broke at least 4 other rules | The same |
+| Expansion by more than two at non-leaf duration level | Each change also broke at least 2 other rules | The same |
+| No fast leaps | Each change also broke at least 6 other rules | Change a note to a leap on a short time step, as for "Highest note must be slow" |
+| Sudden significant change in duration | The only change also broke 13 other rules | The same |
+
+If no piece can break a rule, the rule is probably dead code. Then record it here, and do not add a test.
+Each new rhythm example adds about 15 s to `test.sh`.
+
 ### Length
 Search time in seconds. The limit was 60 seconds, and three tests ran at the same time.
 
