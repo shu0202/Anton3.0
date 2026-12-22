@@ -478,7 +478,7 @@ error(P,T,err_nfl) :- part(P), leapAt(P,T), timeStepDuration(P,T,DS), DS > 1. %c
 reason(err_hnbs).
 reason(err_lnbs).
 
-playsHeighestNote(P,T) :- part(P), note(N), choosenNote(P,T,N), lowestNote(P,N). %changed
+playsHeighestNote(P,T) :- part(P), note(N), choosenNote(P,T,N), highestNote(P,N). %changed
 playsLowestNote(P,T) :- part(P), note(N), choosenNote(P,T,N), lowestNote(P,N). %changed
 error(P,T,err_hnbs) :- part(P), playsHeighestNote(P,T), timeStepDuration(P,T,DS), DS > 1. %changed
 error(P,T,err_lnbs) :- part(P), playsLowestNote(P,T), timeStepDuration(P,T,DS), DS > 1. %changed

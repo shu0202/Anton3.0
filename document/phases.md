@@ -16,19 +16,19 @@ The time for `./scripts/test.sh`, one test at a time, on an Apple M2 Pro with 10
 | 18 December 2026 | `eb81bda` | 77: good, valid and bad, no expected errors | 19.6 s | 19.1 s | 19.1 s |
 | 19 December 2026 | `eb81bda` | 112: see below | 153.5 s | 157.3 s | 173.1 s |
 | 19 December 2026 | phase 1: smaller rules in `harmony.lp` | 112 | 67.0 s | | |
-| 22 December 2026 | the same rules | 125: see below | 71.3 s | 71.9 s | 71.8 s |
+| 22 December 2026 | the same rules | 125 | 71.3 s | 71.9 s | 71.8 s |
 
-The 125 tests:
+After the correction of "Highest note must be slow" there are 129 tests:
 
 | Folder | Tests | Check |
 |---|---|---|
 | `good`, `valid` | 28 | `compose` has an answer with no errors |
-| `rhythm` | 8 | `compose` has an answer with no errors |
-| `bad` | 75 | `diagnose` finds errors, and `explain` finds exactly the rules in the `% expect:` lines |
+| `rhythm` | 6 | `compose` has an answer with no errors |
+| `bad` | 81 | `diagnose` finds errors, and `explain` finds exactly the rules in the `% expect:` lines |
 | `bad-rhythm` | 14 | The same as `bad`. These pieces have a rhythm that does not match their bars, time signature or notes, so the app does not use them |
 
 - Use the last row as the reference after each rule change: run `time ./scripts/test.sh` and compare with about 72 s.
-  Run the tests 3 times when you add a row.
+  Run the tests 3 times when you add a row. The time for the 129 tests is not measured yet.
 - A change of more than 20% (less than 57 s or more than 86 s) is a real change, not noise.
   In the second row, run 3 was 10% slower than the other runs with the same tests, so do not use one run alone.
 - `test.sh` uses clasp with one thread. The app uses up to 8 threads, so the app is faster than these times.
@@ -41,15 +41,20 @@ Each rule is in at least one bad example. These rules do not have an example of 
 
 | Rule | Always comes with | Why |
 |---|---|---|
-| Highest note must be slow | Lowest note must be slow | A bug, see below: the two rules test the same note |
 | Irregular meter | Mixed meter | "Mixed meter" has the same conditions without the last one, and it is on for all parts |
 | Denormalised measure level | Measure layer has divisions that are not of the same length | Not proved: the solver found no piece with only this error, for 4 and 8 bars |
 | Measure layer depth different in different Farey trees | Meter layer not consistant between Farey trees, or Too few measures | `measureDepth` is the same for all parts. The example has two `meterDepthConfig` facts for one part, so `compose` can not make it |
 
-Problems in `rules/rhythm.lp` that we found. They are not corrected:
-- **Highest note must be slow:** `playsHeighestNote` uses `lowestNote`, not `highestNote`. So Anton never reports
-  a highest note on a short time step. We tested the correction in a copy: 5 of the 8 pieces in `examples/rhythm`
-  then break the rule, and two bad examples need new `% expect:` lines. So the correction also changes which pieces are correct.
+Corrected in `rules/rhythm.lp` on 22 December 2026:
+- **Highest note must be slow:** `playsHeighestNote` used `lowestNote`, not `highestNote`, so Anton never reported
+  a highest note on a short time step. Figure 9 of the paper (arXiv 1006.4948) has the same error, but its comment says
+  "Lowest and highest notes must also be slower".
+- 5 of the 8 quartets in `examples/rhythm` break the corrected rule and no other rule. They are now in `examples/bad`.
+  `examples/rhythm` has 3 new correct pieces: a solo in 3/4, a duet in 6/8 and a trio in 4/4.
+- The speed did not change (8 threads, 5 seeds, middle search time): duet with 4 bars 1.5 s, trio 3.5 s,
+  quartet 6.7 s, duet with 8 bars 12.4 s.
+
+Not corrected:
 - **Meter layer depth different in different Farey trees:** the rule reports "Meter layer not consistant between Farey trees".
   The program never shows its own message. `rhythm-meter-depth-trees` is the example for this rule.
 
