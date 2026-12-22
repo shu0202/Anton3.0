@@ -16,45 +16,42 @@ The time for `./scripts/test.sh`, one test at a time, on an Apple M2 Pro with 10
 | 18 December 2026 | `eb81bda` | 77: good, valid and bad, no expected errors | 19.6 s | 19.1 s | 19.1 s |
 | 19 December 2026 | `eb81bda` | 112: see below | 153.5 s | 157.3 s | 173.1 s |
 | 19 December 2026 | phase 1: smaller rules in `harmony.lp` | 112 | 67.0 s | | |
+| 22 December 2026 | the same rules | 125: see below | 71.3 s | 71.9 s | 71.8 s |
 
-The 112 tests:
+The 125 tests:
 
-| Folder | Tests | Check | Time |
-|---|---|---|---|
-| `good`, `valid` | 28 | `compose` has an answer with no errors | about 5 s |
-| `rhythm` | 8 | `compose` has an answer with no errors | about 30 s |
-| `bad` | 71 | `diagnose` finds errors, and `explain` finds exactly the rules in the `% expect:` lines | about 40 s |
-| `bad-rhythm` | 5 | The same as `bad`. The app can not open these pieces, because their rhythm does not match their bars, time signature or notes | about 75 s |
+| Folder | Tests | Check |
+|---|---|---|
+| `good`, `valid` | 28 | `compose` has an answer with no errors |
+| `rhythm` | 8 | `compose` has an answer with no errors |
+| `bad` | 75 | `diagnose` finds errors, and `explain` finds exactly the rules in the `% expect:` lines |
+| `bad-rhythm` | 14 | The same as `bad`. These pieces have a rhythm that does not match their bars, time signature or notes, so the app does not use them |
 
-- Use the last row as the reference after each rule change: run `time ./scripts/test.sh` and compare with about 67 s.
-  The last row has only one run, so run the tests 3 times when you add the next row.
-- A change of more than 20% (less than 54 s or more than 80 s) is a real change, not noise.
+- Use the last row as the reference after each rule change: run `time ./scripts/test.sh` and compare with about 72 s.
+  Run the tests 3 times when you add a row.
+- A change of more than 20% (less than 57 s or more than 86 s) is a real change, not noise.
   In the second row, run 3 was 10% slower than the other runs with the same tests, so do not use one run alone.
 - `test.sh` uses clasp with one thread. The app uses up to 8 threads, so the app is faster than these times.
 - All tests must pass. A faster time with a failed test is not an improvement.
 - Before phase 1, the pieces with rhythm used 70% of the time. The smaller rules in phase 1 made the full run 2.3 times faster.
 
-### Rules that the tests do not cover
+### Rules that the tests cover
 There are 62 error rules. Some rules have one copy in each style file, so the count is by rule and file.
-49 rules have at least one bad example. These 13 rhythm rules have none:
+Each rule is in at least one bad example. These rules do not have an example of their own:
 
-| Rule | Why one changed fact does not break it | How to make an example |
+| Rule | Always comes with | Why |
 |---|---|---|
-| Highest note must be slow | The rhythm search changed only rhythm facts | Put a new highest note on a short time step in a correct rhythm piece |
-| Lowest note must be slow | The same | Put a new lowest note on a short time step |
-| Denormalised measure level | A piece with 2 bars has only one measure level | Compose a correct duet with 4 or 6 bars, then change one `expand` fact at the measure level |
-| Measure layer has divisions that are not of the same length | The same | The same |
-| Measure layer not consistant between Farey trees | The same | The same |
-| Measure layer depth different in different Farey trees | Needs a different bar structure in two parts | Write it by hand from the rule, then check it with `explain` |
-| Meter layer contains denormalised expansion by one | 4/4 has only one meter level | Compose a correct piece in 6/8, then change one `expand` fact to 1 |
-| Irregular meter, Mixed meter | Each change also broke at least 3 other rules | Search the 4-bar and 6/8 pieces above for a cleaner change |
-| Meter layer not consistant between Farey trees | Each change also broke at least 4 other rules | The same |
-| Expansion by more than two at non-leaf duration level | Each change also broke at least 2 other rules | The same |
-| No fast leaps | Each change also broke at least 6 other rules | Change a note to a leap on a short time step, as for "Highest note must be slow" |
-| Sudden significant change in duration | The only change also broke 13 other rules | The same |
+| Highest note must be slow | Lowest note must be slow | A bug, see below: the two rules test the same note |
+| Irregular meter | Mixed meter | "Mixed meter" has the same conditions without the last one, and it is on for all parts |
+| Denormalised measure level | Measure layer has divisions that are not of the same length | Not proved: the solver found no piece with only this error, for 4 and 8 bars |
+| Measure layer depth different in different Farey trees | Meter layer not consistant between Farey trees, or Too few measures | `measureDepth` is the same for all parts. The example has two `meterDepthConfig` facts for one part, so `compose` can not make it |
 
-If no piece can break a rule, the rule is probably dead code. Then record it here, and do not add a test.
-Each new rhythm example adds about 15 s to `test.sh`.
+Problems in `rules/rhythm.lp` that we found. They are not corrected:
+- **Highest note must be slow:** `playsHeighestNote` uses `lowestNote`, not `highestNote`. So Anton never reports
+  a highest note on a short time step. We tested the correction in a copy: 5 of the 8 pieces in `examples/rhythm`
+  then break the rule, and two bad examples need new `% expect:` lines. So the correction also changes which pieces are correct.
+- **Meter layer depth different in different Farey trees:** the rule reports "Meter layer not consistant between Farey trees".
+  The program never shows its own message. `rhythm-meter-depth-trees` is the example for this rule.
 
 ### Length
 Search time in seconds. The limit was 60 seconds, and three tests ran at the same time.
@@ -229,6 +226,31 @@ Middle search time in seconds, with the slowest seed in brackets. Size and prepa
 - These times are faster than the times in "What we measured", because those tests ran three at the same time.
   Use the "Before" column as the reference, not the older tables.
 - The duet with 8 bars is still at 12.6 s with 8 threads. The search, not the size, is the limit. This is the subject of phase 2.
+
+#### Check with more types of pieces (19 December 2026)
+`./scripts/benchmark.pl --all` adds 7 pieces: solo, trio, minor, 3/4, 6/8, and long pieces without rhythm.
+Middle search time in seconds, with the slowest of 10 seeds in brackets:
+
+| Piece | Before phase 1, 1 thread | New rules, 1 thread | New rules, 8 threads (app) | Old rules, 8 threads |
+|---|---|---|---|---|
+| Duet, 4 bars, minor | 4.2 (5.7) | 3.0 (3.9) | 1.8 (2.0) | |
+| Duet, 4 bars, 3/4 | 1.7 (1.9) | 1.1 (1.4) | 0.9 (1.0) | |
+| Duet, 2 bars, 6/8 | 1.6 (1.8) | 1.1 (1.3) | 0.9 (0.9) | |
+| Trio, 4 bars | 6.3 (6.9) | 3.8 (4.2) | 3.7 (4.2) | |
+| Solo, 8 bars | 1.9 (2.1) | 2.2 (2.5) | 1.6 (1.8) | |
+| Solo, 64 notes, no rhythm | 3.1 (4.2) | 3.0 (4.0) | 0.8 (1.0) | |
+| Duet, 64 notes, no rhythm | 2.5 (3.2) | 3.3 (52.8) | 2.0 (3.0) | 2.1 (2.7) |
+| Quartet, 32 notes, no rhythm | 6.3 (43.0) | 8.7 (49.8) | 2.5 (3.2) | 2.4 (2.9) |
+
+- With the app settings, all 11 pieces are as fast as before phase 1 or faster.
+- The smaller rules make all pieces with rhythm and two or more parts faster, also in minor, 3/4 and 6/8.
+- A solo does not use the harmony rules. The difference for the 8-bar solo shows the noise: about 15%.
+- **Known limit:** with one thread, the smaller rules make some seeds of long pieces without rhythm much slower
+  (3 of 10 seeds of the 64-note duet took 21 to 53 s, not more than 3.2 s before).
+  With 8 threads, the old and the new rules are equal for these pieces.
+  The app uses one thread on a computer with 2 or 3 cores, so this can occur there.
+  We decided to keep the smaller rules for all pieces. If this becomes a problem, use the smaller rules only for
+  pieces with rhythm: without rhythm, only notes at the same time sound together, so the old rules are already small.
 
 ### Phase 2: test the phrase method
 Approaches C and D, outside the app.
